@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Rasoi Manager 🍛</title>
+<style>
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}
+body{
+  font-family:'Segoe UI',system-ui,sans-serif;
+  background:#F7F3FF;color:#1E1040;
+  height:100%;overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ═══════════════════════════════════════
+   APP SHELL — fills viewport exactly
+═══════════════════════════════════════ */
+#app{
+  display:flex;flex-direction:column;
+  height:100dvh;max-width:480px;
+  margin:0 auto;overflow:hidden;
+  position:relative;background:#F7F3FF;
+}
+
+/* ═══════════════════════════════════════
+   TOP BAR
+═══════════════════════════════════════ */
+#top-bar{
+  flex-shrink:0;background:#3D2DB5;
+  padding:14px 16px 12px;
+  display:flex;align-items:center;justify-content:space-between;
+  z-index:10;
+}
+.tb-left{}
+.tb-title{color:#fff;font-size:18px;font-weight:700;line-height:1.2;}
+.tb-sub{color:rgba(255,255,255,.7);font-size:11px;margin-top:1px;}
+.tb-user{
+  background:rgba(255,255,255,.2);border-radius:20px;
+  padding:5px 13px;color:#fff;font-size:12px;font-weight:500;
+  cursor:pointer;border:none;
+}
+
+/* ═══════════════════════════════════════
+   SCROLL AREA — only this scrolls
+═══════════════════════════════════════ */
+#scroll{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  padding:14px 12px 14px;
+}
+
+/* ═══════════════════════════════════════
+   BOTTOM NAV — fixed within #app
+═══════════════════════════════════════ */
+#bottom-nav{
+  flex-shrink:0;background:#fff;
+  border-top:1.5px solid rgba(61,45,181,.13);
+  box-shadow:0 -3px 16px rgba(61,45,181,.1);
+  display:flex;padding:6px 4px 12px;
+  z-index:10;
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;gap:2px;
+  background:none;border:none;
+  padding:5px 2px 3px;border-radius:10px;
+  cursor:pointer;transition:background .15s;
+  text-decoration:none;
+}
+.nav-btn:active{background:#E8E4FF;}
+.nav-btn.active{background:#EEECFF;}
+.nav-icon{font-size:22px;line-height:1;}
+.nav-label{font-size:10px;font-weight:500;color:#AAA0BB;}
+.nav-btn.active .nav-label{color:#3D2DB5;font-weight:700;}
+.nav-dot{width:4px;height:4px;border-radius:50%;background:#3D2DB5;margin-top:1px;}
+
+/* ═══════════════════════════════════════
+   SCREENS
+═══════════════════════════════════════ */
+.screen{display:none;}
+.screen.active{display:block;}
+
+/* ═══════════════════════════════════════
+   COMPONENTS
+═══════════════════════════════════════ */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.stat-card{border-radius:14px;padding:13px 14px;border:1px solid rgba(100,60,180,.1);}
+.stat-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;}
+.stat-val{font-size:26px;font-weight:700;line-height:1.1;}
+
+.sec-title{font-size:14px;font-weight:700;color:#1E1040;margin:16px 0 8px;padding-bottom:4px;border-bottom:2px solid #EEECFF;}
+
+.alert-card{background:#FFF0E8;border:1px solid rgba(232,96,10,.22);border-radius:12px;padding:10px 13px;margin-bottom:8px;}
+.alert-name{font-size:14px;font-weight:600;}
+.alert-meta{font-size:11px;color:#7B6F8A;margin-top:2px;}
+
+.item-card{background:#fff;border:1px solid rgba(100,60,180,.11);border-radius:12px;padding:11px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
+.item-card.low{border-color:rgba(232,96,10,.28);}
+.item-icon{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.item-info{flex:1;min-width:0;}
+.item-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.item-meta{font-size:11px;color:#7B6F8A;margin-top:1px;}
+.item-controls{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+
+.prog-bar{height:3px;background:#EDE8FF;border-radius:2px;overflow:hidden;margin-top:4px;}
+.prog-fill{height:100%;border-radius:2px;transition:width .3s;}
+
+.badge{display:inline-block;padding:1px 7px;border-radius:5px;font-size:10px;font-weight:700;}
+.badge-low{background:#FFF0E8;color:#B84800;}
+.badge-easy{background:#E3F8F2;color:#085041;}
+.badge-med{background:#FFF8E1;color:#7A4800;}
+.badge-hard{background:#FCE4EC;color:#880E4F;}
+.badge-have{background:#EEECFF;color:#3D2DB5;}
+.badge-miss{background:#FFF0E8;color:#B84800;}
+.badge-auto{background:#E3F8F2;color:#085041;font-size:9px;}
+
+/* Qty buttons */
+.qty-btn{width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(100,60,180,.2);background:#F7F3FF;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;color:#1E1040;}
+.qty-btn:active{background:#E0D8FF;}
+.qty-val{font-size:14px;font-weight:700;min-width:28px;text-align:center;}
+.qty-unit{font-size:9px;color:#AAA;display:block;text-align:center;margin-top:-2px;}
+.del-btn{background:none;border:none;cursor:pointer;font-size:16px;color:#CCC;padding:4px;}
+.del-btn:active{color:#e53935;}
+
+/* Primary button */
+.btn-primary{width:100%;padding:13px;background:#3D2DB5;color:#fff;border:none;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;}
+.btn-primary:active{opacity:.87;}
+.btn-secondary{width:100%;padding:11px;background:#fff;color:#3D2DB5;border:1.5px solid rgba(61,45,181,.28);border-radius:11px;font-size:13px;font-weight:600;cursor:pointer;margin-top:6px;}
+.btn-secondary:active{background:#F0ECFF;}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+.btn-row .btn-primary,.btn-row .btn-secondary{margin-top:0;}
+
+/* Inputs */
+.field-label{font-size:11px;font-weight:600;color:#7B6F8A;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;margin-top:12px;display:block;}
+.field-input{width:100%;padding:11px 13px;border:1.5px solid rgba(100,60,180,.22);border-radius:10px;font-size:14px;color:#1E1040;background:#fff;outline:none;font-family:inherit;}
+.field-input:focus{border-color:#3D2DB5;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+select.field-input{cursor:pointer;}
+
+/* Shop item */
+.shop-item{background:#fff;border:1px solid rgba(100,60,180,.11);border-radius:12px;padding:11px 13px;margin-bottom:7px;display:flex;align-items:center;gap:10px;}
+.shop-check{width:22px;height:22px;border-radius:6px;border:2px solid rgba(100,60,180,.25);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;background:#fff;}
+.shop-check.done{background:#0D9E6E;border-color:#0D9E6E;color:#fff;font-size:13px;}
+.shop-info{flex:1;min-width:0;}
+.shop-name{font-size:13px;font-weight:600;}
+.shop-name.done{text-decoration:line-through;color:#BBB;}
+.shop-meta{font-size:11px;color:#AAA;margin-top:1px;}
+.shop-del{background:none;border:none;cursor:pointer;color:#CCC;font-size:16px;padding:4px;}
+.shop-del:active{color:#e53935;}
+
+/* Recipe card */
+.recipe-card{background:#fff;border:1px solid rgba(100,60,180,.11);border-radius:14px;padding:14px;margin-bottom:10px;}
+.recipe-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;}
+.recipe-title{font-size:14px;font-weight:700;}
+.recipe-meta{font-size:11px;color:#7B6F8A;margin-bottom:8px;}
+.recipe-match{height:4px;background:#EDE8FF;border-radius:2px;overflow:hidden;margin-bottom:8px;}
+.recipe-match-fill{height:100%;border-radius:2px;}
+.recipe-ings{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+.recipe-steps{font-size:12px;color:#7B6F8A;line-height:1.7;}
+.step-row{display:flex;gap:8px;margin-bottom:3px;}
+.step-num{width:18px;height:18px;border-radius:50%;background:#3D2DB5;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.recipe-toggle{background:none;border:none;cursor:pointer;font-size:12px;color:#3D2DB5;font-weight:600;margin-top:4px;padding:0;}
+
+/* Filter row */
+.filter-row{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}
+.filter-row::-webkit-scrollbar{display:none;}
+.chip{padding:6px 13px;border-radius:20px;border:1.5px solid rgba(100,60,180,.2);background:#fff;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;color:#1E1040;}
+.chip.active,.chip:active{background:#3D2DB5;border-color:#3D2DB5;color:#fff;}
+.search-box{width:100%;padding:10px 13px;border:1.5px solid rgba(100,60,180,.2);border-radius:10px;font-size:13px;margin-bottom:10px;outline:none;font-family:inherit;}
+.search-box:focus{border-color:#3D2DB5;}
+
+/* Modal / overlay */
+.modal-overlay{position:fixed;inset:0;background:rgba(30,16,64,.55);z-index:100;display:none;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:#F7F3FF;border-radius:22px 22px 0 0;padding:0 16px 32px;width:100%;max-width:480px;max-height:85dvh;overflow-y:auto;}
+.modal-handle{width:40px;height:4px;background:#C9C0E8;border-radius:2px;margin:14px auto 16px;}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:14px;}
+
+/* Login */
+.login-wrap{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;}
+.login-card{background:#fff;border-radius:20px;padding:24px 20px;border:1px solid rgba(100,60,180,.13);width:100%;max-width:380px;}
+.login-logo{text-align:center;margin-bottom:20px;}
+.login-logo-icon{font-size:56px;}
+.login-logo-title{font-size:22px;font-weight:700;color:#3D2DB5;margin:8px 0 3px;}
+.login-logo-sub{font-size:13px;color:#7B6F8A;}
+
+/* Toast */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1E1040;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
+
+/* Loading */
+.loading{display:flex;align-items:center;justify-content:center;gap:8px;padding:30px;color:#7B6F8A;font-size:14px;}
+.spinner{width:20px;height:20px;border:2px solid #EDE8FF;border-top-color:#3D2DB5;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Divider */
+hr.div{border:none;border-top:1px solid #F0ECFF;margin:4px 0;}
+
+/* Empty state */
+.empty{text-align:center;padding:40px 20px;color:#7B6F8A;}
+.empty-icon{font-size:40px;margin-bottom:10px;}
+.empty-title{font-size:15px;font-weight:700;color:#1E1040;margin-bottom:4px;}
+</style>
+</head>
+<body>
+
+<!-- ═══ LOGIN (shown when not logged in) ═══ -->
+<div id="login-view" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">🍛</div>
+      <div class="login-logo-title">Rasoi Manager</div>
+      <div class="login-logo-sub">Your Indian kitchen pantry</div>
+    </div>
+    <label class="field-label">Household</label>
+    <select class="field-input" id="login-hh"></select>
+    <label class="field-label">Who are you?</label>
+    <select class="field-input" id="login-member"></select>
+    <label class="field-label">Password</label>
+    <input class="field-input" type="password" id="login-pwd" placeholder="Enter password" autocomplete="current-password">
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+      <button class="btn-secondary" onclick="doGuest()">Guest</button>
+    </div>
+    <p id="login-err" style="color:#B84800;font-size:12px;margin-top:10px;text-align:center;display:none;"></p>
+    <p style="text-align:center;font-size:11px;color:#AAA;margin-top:14px;">kumar123 · sharma123 · verma123 · guest</p>
+  </div>
+</div>
+
+<!-- ═══ MAIN APP ═══ -->
+<div id="app" style="display:none;">
+
+  <!-- Top Bar -->
+  <div id="top-bar">
+    <div class="tb-left">
+      <div class="tb-title" id="tb-title">🏠 Dashboard</div>
+      <div class="tb-sub"  id="tb-sub">Your kitchen at a glance</div>
+    </div>
+    <button class="tb-user" id="tb-user" onclick="showSignOut()">👤 —</button>
+  </div>
+
+  <!-- Scroll Area -->
+  <div id="scroll">
+
+    <!-- HOME -->
+    <div class="screen active" id="screen-home">
+      <div class="stat-grid" id="home-stats"></div>
+      <div id="home-alerts"></div>
+      <div class="sec-title">⏱️ Recently added</div>
+      <div id="home-recent"></div>
+    </div>
+
+    <!-- PANTRY -->
+    <div class="screen" id="screen-pantry">
+      <input class="search-box" type="search" id="pantry-search" placeholder="🔍  Search items..." oninput="renderPantry()">
+      <div class="filter-row" id="pantry-cats"></div>
+      <div id="pantry-list"></div>
+    </div>
+
+    <!-- SHOP -->
+    <div class="screen" id="screen-shop">
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input class="search-box" style="margin:0;flex:1;" type="text" id="shop-new" placeholder="➕  Add item manually..." onkeydown="if(event.key==='Enter')addManualShopItem()">
+        <button class="btn-primary" style="width:auto;padding:0 14px;margin:0;" onclick="addManualShopItem()">Add</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+        <button class="btn-secondary" style="margin:0;" onclick="clearDoneShop()">✓ Clear done</button>
+        <button class="btn-secondary" style="margin:0;" onclick="syncShop();renderShop()">↺ Refresh</button>
+      </div>
+      <div id="shop-list"></div>
+    </div>
+
+    <!-- RECIPES -->
+    <div class="screen" id="screen-recipes">
+      <input class="search-box" type="search" id="recipe-search" placeholder="🔍  Search recipes..." oninput="renderRecipes()">
+      <div class="filter-row" id="recipe-filters"></div>
+      <div id="recipe-list"></div>
+    </div>
+
+    <!-- ADD -->
+    <div class="screen" id="screen-add">
+      <div class="sec-title">⚡ Quick pick — Indian staples</div>
+      <div class="filter-row" id="quick-chips" style="flex-wrap:wrap;gap:6px;"></div>
+      <div class="sec-title" style="margin-top:16px;">📝 Item details</div>
+      <label class="field-label">Item name *</label>
+      <input class="field-input" type="text" id="add-name" placeholder="e.g. Basmati Rice">
+      <label class="field-label">Category</label>
+      <select class="field-input" id="add-cat"></select>
+      <div class="field-row">
+        <div>
+          <label class="field-label">Quantity</label>
+          <input class="field-input" type="number" id="add-qty" value="1" min="0" step="0.5">
+        </div>
+        <div>
+          <label class="field-label">Unit</label>
+          <select class="field-input" id="add-unit"></select>
+        </div>
+      </div>
+      <label class="field-label">Low stock alert when below</label>
+      <input class="field-input" type="number" id="add-thresh" value="1" min="0" step="0.5">
+      <button class="btn-primary" onclick="addItem()">✅ Add to Pantry</button>
+    </div>
+
+  </div><!-- end #scroll -->
+
+  <!-- Bottom Nav -->
+  <div id="bottom-nav">
+    <button class="nav-btn active" data-tab="home"    onclick="switchTab('home')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Home</span>
+      <div class="nav-dot"></div>
+    </button>
+    <button class="nav-btn" data-tab="pantry"  onclick="switchTab('pantry')">
+      <span class="nav-icon">📦</span>
+      <span class="nav-label">Pantry</span>
+    </button>
+    <button class="nav-btn" data-tab="shop"    onclick="switchTab('shop')">
+      <span class="nav-icon">🛒</span>
+      <span class="nav-label">Shop</span>
+    </button>
+    <button class="nav-btn" data-tab="recipes" onclick="switchTab('recipes')">
+      <span class="nav-icon">🍽️</span>
+      <span class="nav-label">Recipes</span>
+    </button>
+    <button class="nav-btn" data-tab="add"     onclick="switchTab('add')">
+      <span class="nav-icon">➕</span>
+      <span class="nav-label">Add</span>
+    </button>
+  </div>
+
+</div><!-- end #app -->
+
+<!-- Add Item Modal (from recipe "add missing") -->
+<div class="modal-overlay" id="modal-signout" onclick="if(event.target===this)closeSignOut()">
+  <div class="modal" style="max-height:auto;">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="signout-name">Rahul</div>
+    <p style="font-size:13px;color:#7B6F8A;margin-bottom:16px;">Kumar Family</p>
+    <button class="btn-secondary" onclick="doSignOut()">🚪 Sign out</button>
+    <button class="btn-secondary" onclick="closeSignOut()" style="margin-top:8px;">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════
+//  CONFIG  ✏️ Edit households & passwords here
+// ═══════════════════════════════════════════
+const HOUSEHOLDS = {
+  'Aulakh Family':  { password:'Aulakh123',  emoji:'🏠', members:['Sukh','Sach','Aayaan'] },
+  'Khangura Family': { password:'Khangura123', emoji:'🏡', members:['Manpreet','Honey','Rabaab'] },
+  };
+
+// ═══════════════════════════════════════════
+//  JSONBIN CONFIG
+//  1. Go to https://jsonbin.io and create free account
+//  2. Create a new bin for EACH household (with {} as initial value)
+//  3. Copy the bin ID and your API key below
+//  ✏️ Replace these with your real values
+// ═══════════════════════════════════════════
+const JSONBIN_KEY  = '$2a$10$LfpobwRMYzgd6Jj5gkP66Oz46UjGe5CpWKDoGKZ1GjZi52gavwF6C';   // X-Master-Key from jsonbin.io
+const BIN_IDS = {
+  'Aulakh Family':  '69cba704aaba882197ae94aa',
+  'Khangura Family': 'Y69cba71636566621a8660dd4',
+};
+
+// ═══════════════════════════════════════════
+//  CATEGORIES
+// ═══════════════════════════════════════════
+const CATS = [
+  {id:'grains',   label:'Grains',    emoji:'🌾', color:'#FFF8E1'},
+  {id:'dal',      label:'Dal',       emoji:'🫘', color:'#FFF0E8'},
+  {id:'spices',   label:'Spices',    emoji:'🌶️', color:'#FCE4EC'},
+  {id:'veggies',  label:'Veggies',   emoji:'🥦', color:'#E3F8F2'},
+  {id:'dairy',    label:'Dairy',     emoji:'🧈', color:'#FFFDE7'},
+  {id:'oils',     label:'Oils',      emoji:'🫙', color:'#F3E5F5'},
+  {id:'flour',    label:'Flour',     emoji:'🌾', color:'#E8F5E9'},
+  {id:'frozen',   label:'Frozen',    emoji:'❄️', color:'#E1F5FE'},
+  {id:'snacks',   label:'Snacks',    emoji:'🍪', color:'#FFF8E1'},
+  {id:'beverages',label:'Drinks',    emoji:'☕', color:'#EFEBE9'},
+  {id:'condiments',label:'Sauces',   emoji:'🥫', color:'#FCECE8'},
+  {id:'other',    label:'Other',     emoji:'📦', color:'#F3E5F5'},
+];
+const UNITS = ['kg','g','L','ml','pcs','pack','tbsp','tsp','bottle','can','bunch'];
+
+// ═══════════════════════════════════════════
+//  INDIAN STAPLES (quick pick)
+// ═══════════════════════════════════════════
+const STAPLES = [
+  {name:'Basmati Rice',cat:'grains',qty:5,unit:'kg',thresh:1},
+  {name:'Atta (Wheat Flour)',cat:'flour',qty:5,unit:'kg',thresh:1},
+  {name:'Toor Dal',cat:'dal',qty:2,unit:'kg',thresh:0.5},
+  {name:'Chana Dal',cat:'dal',qty:1,unit:'kg',thresh:0.5},
+  {name:'Moong Dal',cat:'dal',qty:1,unit:'kg',thresh:0.5},
+  {name:'Urad Dal',cat:'dal',qty:1,unit:'kg',thresh:0.5},
+  {name:'Rajma',cat:'dal',qty:1,unit:'kg',thresh:0.5},
+  {name:'Kabuli Chana',cat:'dal',qty:1,unit:'kg',thresh:0.5},
+  {name:'Mustard Seeds',cat:'spices',qty:200,unit:'g',thresh:50},
+  {name:'Cumin Seeds',cat:'spices',qty:200,unit:'g',thresh:50},
+  {name:'Turmeric Powder',cat:'spices',qty:200,unit:'g',thresh:50},
+  {name:'Red Chilli Powder',cat:'spices',qty:200,unit:'g',thresh:50},
+  {name:'Coriander Powder',cat:'spices',qty:150,unit:'g',thresh:50},
+  {name:'Garam Masala',cat:'spices',qty:100,unit:'g',thresh:30},
+  {name:'Hing (Asafoetida)',cat:'spices',qty:50,unit:'g',thresh:10},
+  {name:'Ghee',cat:'oils',qty:1,unit:'kg',thresh:0.2},
+  {name:'Mustard Oil',cat:'oils',qty:1,unit:'L',thresh:0.2},
+  {name:'Sunflower Oil',cat:'oils',qty:1,unit:'L',thresh:0.25},
+  {name:'Onions',cat:'veggies',qty:2,unit:'kg',thresh:0.5},
+  {name:'Tomatoes',cat:'veggies',qty:1,unit:'kg',thresh:0.3},
+  {name:'Potatoes',cat:'veggies',qty:2,unit:'kg',thresh:0.5},
+  {name:'Garlic',cat:'veggies',qty:200,unit:'g',thresh:50},
+  {name:'Ginger',cat:'veggies',qty:200,unit:'g',thresh:50},
+  {name:'Green Chillies',cat:'veggies',qty:100,unit:'g',thresh:30},
+  {name:'Paneer',cat:'dairy',qty:500,unit:'g',thresh:100},
+  {name:'Curd (Yogurt)',cat:'dairy',qty:500,unit:'g',thresh:100},
+  {name:'Milk',cat:'dairy',qty:2,unit:'L',thresh:0.5},
+  {name:'Butter',cat:'dairy',qty:200,unit:'g',thresh:50},
+  {name:'Tea Leaves',cat:'beverages',qty:500,unit:'g',thresh:100},
+  {name:'Sugar',cat:'other',qty:2,unit:'kg',thresh:0.5},
+  {name:'Salt',cat:'other',qty:1,unit:'kg',thresh:0.2},
+  {name:'Poha',cat:'grains',qty:500,unit:'g',thresh:100},
+  {name:'Semolina (Rava)',cat:'grains',qty:500,unit:'g',thresh:100},
+  {name:'Sabudana',cat:'grains',qty:300,unit:'g',thresh:100},
+  {name:'Besan',cat:'flour',qty:1,unit:'kg',thresh:0.5},
+  {name:'Maida',cat:'flour',qty:2,unit:'kg',thresh:0.5},
+  {name:'Tamarind',cat:'condiments',qty:200,unit:'g',thresh:50},
+  {name:'Peanuts',cat:'snacks',qty:300,unit:'g',thresh:100},
+  {name:'Cashews',cat:'snacks',qty:200,unit:'g',thresh:50},
+  {name:'Pickle (Achar)',cat:'condiments',qty:1,unit:'bottle',thresh:1},
+];
+
+const STARTER = ['Basmati Rice','Toor Dal','Atta (Wheat Flour)','Ghee','Onions','Tomatoes',
+  'Potatoes','Cumin Seeds','Turmeric Powder','Red Chilli Powder','Garam Masala',
+  'Garlic','Ginger','Tea Leaves','Poha','Semolina (Rava)','Sugar','Salt','Mustard Seeds','Coriander Powder'];
+
+// ═══════════════════════════════════════════
+//  RECIPES
+// ═══════════════════════════════════════════
+const RECIPES = [
+  {id:'r1',name:'Dal Tadka',emoji:'🫘',diff:'Easy',time:'30 min',region:'North Indian',servings:4,
+   needs:['Toor Dal','Onions','Tomatoes','Garlic','Ginger','Cumin Seeds','Turmeric Powder','Red Chilli Powder','Ghee'],
+   steps:['Wash and pressure cook toor dal with turmeric and salt for 3–4 whistles.','Heat ghee, add cumin seeds, let splutter.','Fry onions until golden (8–10 min).','Add ginger-garlic paste, cook 2 min.','Add tomatoes and spices, cook till oil separates.','Pour tadka over dal, simmer 5 min.','Garnish with coriander and ghee.']},
+  {id:'r2',name:'Aloo Sabzi',emoji:'🥔',diff:'Easy',time:'20 min',region:'North Indian',servings:4,
+   needs:['Potatoes','Onions','Tomatoes','Turmeric Powder','Red Chilli Powder','Cumin Seeds','Mustard Oil'],
+   steps:['Boil, peel and cube potatoes.','Heat mustard oil to smoking, then lower.','Splutter cumin, fry onions golden.','Add tomatoes and spices till thick.','Add potatoes, toss and simmer 5 min.']},
+  {id:'r3',name:'Paneer Butter Masala',emoji:'🧀',diff:'Medium',time:'40 min',region:'Punjabi',servings:4,
+   needs:['Paneer','Onions','Tomatoes','Butter','Garam Masala','Red Chilli Powder','Coriander Powder'],
+   steps:['Blend roasted onions and tomatoes.','Cook paste in butter 10 min with spices.','Add cream and water to consistency.','Add paneer cubes, simmer 5 min.','Finish with garam masala.']},
+  {id:'r4',name:'Chapati',emoji:'🫓',diff:'Easy',time:'20 min',region:'All India',servings:6,
+   needs:['Atta (Wheat Flour)','Ghee'],
+   steps:['Mix atta with water into soft dough, rest 15 min.','Roll into thin circles.','Cook on hot tawa 30 sec each side.','Apply ghee and serve hot.']},
+  {id:'r5',name:'Masala Chai',emoji:'☕',diff:'Easy',time:'10 min',region:'All India',servings:2,
+   needs:['Tea Leaves','Milk','Ginger','Sugar'],
+   steps:['Boil water with crushed ginger.','Add tea leaves and sugar, boil 2 min.','Add milk, simmer until rich colour.','Strain and serve hot.']},
+  {id:'r6',name:'Poha',emoji:'🍚',diff:'Easy',time:'15 min',region:'Maharashtrian',servings:2,
+   needs:['Poha','Onions','Mustard Seeds','Turmeric Powder','Mustard Oil','Green Chillies'],
+   steps:['Rinse poha, drain and rest 5 min.','Splutter mustard in oil, add chillies and onions.','Add turmeric, mix in poha gently.','Cover and cook 2 min. Add lemon and serve.']},
+  {id:'r7',name:'Upma',emoji:'🥣',diff:'Easy',time:'20 min',region:'South Indian',servings:2,
+   needs:['Semolina (Rava)','Onions','Mustard Seeds','Cumin Seeds','Ghee','Green Chillies'],
+   steps:['Dry roast rava till golden.','Splutter mustard and cumin in ghee.','Sauté onions and chillies.','Add 2.5x water, bring to boil with salt.','Stir in rava, cook till thick. Fluff with ghee.']},
+  {id:'r8',name:'Chana Masala',emoji:'🫘',diff:'Medium',time:'45 min',region:'Punjabi',servings:4,
+   needs:['Kabuli Chana','Onions','Tomatoes','Garam Masala','Coriander Powder','Cumin Seeds','Garlic','Ginger'],
+   steps:['Soak overnight. Pressure cook 5–6 whistles.','Fry onions deep golden, add ginger-garlic.','Add tomatoes and spices, cook thick.','Add chana with water, simmer 15 min.','Mash a few chana, finish with garam masala.']},
+  {id:'r9',name:'Besan Cheela',emoji:'🥞',diff:'Easy',time:'20 min',region:'North Indian',servings:2,
+   needs:['Besan','Onions','Green Chillies','Turmeric Powder','Cumin Seeds','Mustard Oil'],
+   steps:['Mix besan with water to pancake batter.','Add onions, chillies, cumin, turmeric and salt.','Pour on greased hot pan, spread circular.','Cook 2 min each side until golden.','Serve with chutney.']},
+  {id:'r10',name:'Sabudana Khichdi',emoji:'⚪',diff:'Easy',time:'25 min',region:'Maharashtrian',servings:2,
+   needs:['Sabudana','Peanuts','Potatoes','Cumin Seeds','Ghee','Green Chillies'],
+   steps:['Soak sabudana 4 hrs, drain completely.','Roast and crush peanuts coarsely.','Splutter cumin in ghee, add chillies.','Add boiled potato cubes, sauté 2 min.','Add sabudana and peanuts, cook on low 5 min till translucent.']},
+];
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let state = {
+  hh: null, member: null,
+  pantry: [], shopping: [],
+  tab: 'home',
+  activeCat: 'all',
+  recipeRegion: 'All', recipeDiff: 'All',
+  expandedRecipes: new Set(),
+  syncing: false,
+};
+let saveTimeout = null;
+
+// ═══════════════════════════════════════════
+//  JSONBIN API
+// ═══════════════════════════════════════════
+async function loadFromBin() {
+  const binId = BIN_IDS[state.hh];
+  if (!binId || binId.startsWith('YOUR_')) {
+    // No JSONBin configured — use localStorage only
+    const saved = localStorage.getItem(`rasoi_${state.hh}`);
+    if (saved) {
+      const data = JSON.parse(saved);
+      state.pantry   = data.pantry   || [];
+      state.shopping = data.shopping || [];
+    }
+    return;
+  }
+  try {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
+      headers: { 'X-Master-Key': JSONBIN_KEY }
+    });
+    const data = await res.json();
+    const record = data.record || {};
+    state.pantry   = record.pantry   || [];
+    state.shopping = record.shopping || [];
+  } catch(e) {
+    // Fallback to localStorage
+    const saved = localStorage.getItem(`rasoi_${state.hh}`);
+    if (saved) {
+      const data = JSON.parse(saved);
+      state.pantry   = data.pantry   || [];
+      state.shopping = data.shopping || [];
+    }
+    toast('Offline — using local data');
+  }
+}
+
+async function saveToBin() {
+  // Always save to localStorage as backup
+  localStorage.setItem(`rasoi_${state.hh}`, JSON.stringify({
+    pantry: state.pantry, shopping: state.shopping
+  }));
+
+  const binId = BIN_IDS[state.hh];
+  if (!binId || binId.startsWith('YOUR_')) return;
+
+  try {
+    await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Master-Key': JSONBIN_KEY
+      },
+      body: JSON.stringify({ pantry: state.pantry, shopping: state.shopping })
+    });
+  } catch(e) {
+    toast('Saved locally (sync failed)');
+  }
+}
+
+// Debounced save — waits 1.5s after last change to save
+function scheduleSave() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(saveToBin, 1500);
+}
+
+// ═══════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════
+function initLoginForm() {
+  const hhSel = document.getElementById('login-hh');
+  hhSel.innerHTML = Object.entries(HOUSEHOLDS)
+    .map(([k,v]) => `<option value="${k}">${v.emoji} ${k}</option>`).join('');
+  hhSel.addEventListener('change', updateMemberSelect);
+  updateMemberSelect();
+
+  // Auto-fill from localStorage
+  const saved = localStorage.getItem('rasoi_login');
+  if (saved) {
+    const {hh, member} = JSON.parse(saved);
+    if (hh && HOUSEHOLDS[hh]) {
+      hhSel.value = hh;
+      updateMemberSelect();
+      setTimeout(() => {
+        const mSel = document.getElementById('login-member');
+        if (mSel && member) mSel.value = member;
+      }, 0);
+    }
+  }
+
+  document.getElementById('login-pwd').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+}
+
+function updateMemberSelect() {
+  const hh  = document.getElementById('login-hh').value;
+  const sel = document.getElementById('login-member');
+  sel.innerHTML = (HOUSEHOLDS[hh]?.members || ['User'])
+    .map(m => `<option value="${m}">${m}</option>`).join('');
+}
+
+async function doLogin() {
+  const hh  = document.getElementById('login-hh').value;
+  const mem = document.getElementById('login-member').value;
+  const pwd = document.getElementById('login-pwd').value;
+  const err = document.getElementById('login-err');
+
+  if (pwd !== HOUSEHOLDS[hh]?.password) {
+    err.textContent = 'Wrong password. Try again.';
+    err.style.display = 'block';
+    return;
+  }
+  err.style.display = 'none';
+  await startSession(hh, mem);
+}
+
+async function doGuest() {
+  await startSession('Guest','Guest User');
+}
+
+async function startSession(hh, member) {
+  state.hh = hh; state.member = member;
+  localStorage.setItem('rasoi_login', JSON.stringify({hh, member}));
+
+  document.getElementById('login-view').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('tb-user').textContent = `👤 ${member}`;
+
+  // Show loading state
+  document.getElementById('home-stats').innerHTML = '<div class="loading"><div class="spinner"></div> Loading pantry...</div>';
+
+  await loadFromBin();
+
+  // Seed on first use
+  if (state.pantry.length === 0) {
+    const lowDemo = new Set(['Toor Dal','Ghee','Onions','Tea Leaves']);
+    state.pantry = STARTER.map(name => {
+      const s = STAPLES.find(x => x.name === name);
+      if (!s) return null;
+      return {
+        ...s, id: uid(), added: new Date().toISOString(), addedBy: member,
+        qty: lowDemo.has(name) ? +(s.thresh * 0.4).toFixed(2) : s.qty
+      };
+    }).filter(Boolean);
+    scheduleSave();
+  }
+
+  syncShop();
+  initAddForm();
+  switchTab('home');
+}
+
+function doSignOut() {
+  localStorage.removeItem('rasoi_login');
+  state = { hh:null,member:null,pantry:[],shopping:[],tab:'home',activeCat:'all',recipeRegion:'All',recipeDiff:'All',expandedRecipes:new Set() };
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-view').style.display = 'flex';
+  closeSignOut();
+  document.getElementById('login-pwd').value = '';
+}
+
+function showSignOut() {
+  document.getElementById('signout-name').textContent = state.member;
+  document.querySelector('#modal-signout p').textContent = state.hh;
+  document.getElementById('modal-signout').classList.add('open');
+}
+function closeSignOut() { document.getElementById('modal-signout').classList.remove('open'); }
+
+// ═══════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════
+const PAGE_META = {
+  home:    ['🏠', 'Dashboard',  'Your kitchen at a glance'],
+  pantry:  ['📦', 'Pantry',     'Manage your stock'],
+  shop:    ['🛒', 'Shopping',   'Your shopping list'],
+  recipes: ['🍽️', 'Recipes',    'What can you cook?'],
+  add:     ['➕', 'Add Item',   'Add to your pantry'],
+};
+
+function switchTab(tab) {
+  state.tab = tab;
+
+  // Update nav buttons
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const isActive = btn.dataset.tab === tab;
+    btn.classList.toggle('active', isActive);
+    const dot = btn.querySelector('.nav-dot');
+    if (isActive && !dot) {
+      const d = document.createElement('div');
+      d.className = 'nav-dot';
+      btn.appendChild(d);
+    } else if (!isActive && dot) dot.remove();
+  });
+
+  // Update top bar
+  const [icon, title, sub] = PAGE_META[tab];
+  document.getElementById('tb-title').textContent = `${icon} ${title}`;
+  document.getElementById('tb-sub').textContent   = sub;
+
+  // Show screen
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${tab}`).classList.add('active');
+
+  // Scroll to top
+  document.getElementById('scroll').scrollTop = 0;
+
+  // Render
+  const renders = { home:renderHome, pantry:renderPantry, shop:renderShop, recipes:renderRecipes, add:renderAdd };
+  if (renders[tab]) renders[tab]();
+}
+
+// ═══════════════════════════════════════════
+//  HOME
+// ═══════════════════════════════════════════
+function renderHome() {
+  const low = state.pantry.filter(isLow);
+  const cats = new Set(state.pantry.map(i=>i.cat)).size;
+
+  document.getElementById('home-stats').innerHTML = `
+    <div class="stat-card" style="background:#EEECFF">
+      <div class="stat-lbl" style="color:#3D2DB5">Total items</div>
+      <div class="stat-val" style="color:#3D2DB5">${state.pantry.length}</div>
+    </div>
+    <div class="stat-card" style="background:#FFF0E8">
+      <div class="stat-lbl" style="color:#B84800">Low stock</div>
+      <div class="stat-val" style="color:#B84800">${low.length}</div>
+    </div>
+    <div class="stat-card" style="background:#E3F8F2">
+      <div class="stat-lbl" style="color:#085041">Categories</div>
+      <div class="stat-val" style="color:#085041">${cats}</div>
+    </div>
+    <div class="stat-card" style="background:#FCE4EC">
+      <div class="stat-lbl" style="color:#880E4F">Shopping</div>
+      <div class="stat-val" style="color:#880E4F">${state.shopping.length}</div>
+    </div>`;
+
+  const alertEl = document.getElementById('home-alerts');
+  if (low.length === 0) {
+    alertEl.innerHTML = `<div style="background:#E3F8F2;border-radius:12px;padding:11px 14px;margin-bottom:14px;color:#085041;font-weight:600;font-size:13px;">✅ Pantry is fully stocked!</div>`;
+  } else {
+    alertEl.innerHTML = `<div class="sec-title">⚠️ Needs restocking</div>`
+      + low.slice(0,4).map(item => {
+          const cat = getcat(item.cat);
+          const pct = Math.min(100, Math.round(item.qty/(item.thresh*4)*100));
+          return `<div class="alert-card">
+            <div class="alert-name">${cat.emoji} ${item.name} <span class="badge badge-low">Low</span></div>
+            <div class="alert-meta">${item.qty} ${item.unit} left · added by ${item.addedBy||'—'}</div>
+            <div class="prog-bar" style="margin-top:6px"><div class="prog-fill" style="width:${Math.max(pct,4)}%;background:#E8600A"></div></div>
+          </div>`;
+        }).join('')
+      + (low.length>4 ? `<button class="btn-secondary" onclick="switchTab('pantry')" style="margin-top:0">See all ${low.length} low items →</button>` : '');
+  }
+
+  const recent = [...state.pantry].sort((a,b)=>b.added.localeCompare(a.added)).slice(0,5);
+  document.getElementById('home-recent').innerHTML = recent.map(item => {
+    const cat = getcat(item.cat);
+    return `<div class="item-card">
+      <div class="item-icon" style="background:${cat.color}">${cat.emoji}</div>
+      <div class="item-info">
+        <div class="item-name">${item.name}</div>
+        <div class="item-meta">${cat.label} · ${item.qty} ${item.unit}</div>
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No items yet</div><p>Tap ➕ to add items</p></div>';
+}
+
+// ═══════════════════════════════════════════
+//  PANTRY
+// ═══════════════════════════════════════════
+function renderPantry() {
+  const search  = (document.getElementById('pantry-search')?.value||'').toLowerCase();
+  const cats    = ['all',...new Set(state.pantry.map(i=>i.cat))];
+
+  // Cat chips
+  document.getElementById('pantry-cats').innerHTML = cats.map(c => {
+    const cat = c==='all' ? {label:'All',emoji:'✨'} : getcat(c);
+    return `<button class="chip ${state.activeCat===c?'active':''}" onclick="setActiveCat('${c}')">${cat.emoji} ${cat.label}</button>`;
+  }).join('');
+
+  let items = state.pantry;
+  if (state.activeCat !== 'all') items = items.filter(i=>i.cat===state.activeCat);
+  if (search) items = items.filter(i=>i.name.toLowerCase().includes(search));
+
+  document.getElementById('pantry-list').innerHTML = items.length ? items.map(item => {
+    const cat  = getcat(item.cat);
+    const low  = isLow(item);
+    const pct  = Math.min(100, Math.round(item.qty/(item.thresh*4)*100));
+    const fill = low ? '#E8600A' : '#0D9E6E';
+    return `<div class="item-card ${low?'low':''}">
+      <div class="item-icon" style="background:${cat.color}">${cat.emoji}</div>
+      <div class="item-info">
+        <div class="item-name">${item.name}${low?' <span class="badge badge-low">Low</span>':''}</div>
+        <div class="item-meta">${cat.label} · by ${item.addedBy||'—'}</div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${Math.max(pct,3)}%;background:${fill}"></div></div>
+      </div>
+      <div class="item-controls">
+        <button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button>
+        <div><span class="qty-val">${item.qty}</span><span class="qty-unit">${item.unit}</span></div>
+        <button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button>
+        <button class="del-btn" onclick="deleteItem('${item.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">No items found</div></div>';
+}
+
+function setActiveCat(cat) {
+  state.activeCat = cat;
+  renderPantry();
+}
+
+function changeQty(id, delta) {
+  const item = state.pantry.find(i=>i.id===id);
+  if (!item) return;
+  item.qty = Math.max(0, Math.round((item.qty + delta)*10)/10);
+  syncShop();
+  renderPantry();
+  renderHome();
+  scheduleSave();
+}
+
+function deleteItem(id) {
+  if (!confirm('Remove this item from pantry?')) return;
+  state.pantry = state.pantry.filter(i=>i.id!==id);
+  state.shopping = state.shopping.filter(s=>s.sourceId!==id);
+  renderPantry();
+  scheduleSave();
+}
+
+// ═══════════════════════════════════════════
+//  SHOPPING
+// ═══════════════════════════════════════════
+function syncShop() {
+  const low    = state.pantry.filter(isLow);
+  const lowIds = new Set(low.map(i=>i.id));
+  const existing = new Set(state.shopping.filter(s=>s.auto).map(s=>s.sourceId));
+
+  // Add newly low items
+  low.forEach(item => {
+    if (!existing.has(item.id)) {
+      state.shopping.push({
+        id: uid(), name: item.name, cat: item.cat,
+        auto: true, checked: false, sourceId: item.id, addedBy: state.member
+      });
+    }
+  });
+
+  // Remove auto items that are no longer low
+  state.shopping = state.shopping.filter(s => !s.auto || lowIds.has(s.sourceId));
+}
+
+function renderShop() {
+  syncShop();
+  const auto   = state.shopping.filter(s=>s.auto);
+  const manual = state.shopping.filter(s=>!s.auto);
+  const done   = state.shopping.filter(s=>s.checked).length;
+
+  let html = `<p style="font-size:12px;color:#7B6F8A;margin-bottom:12px;">${done}/${state.shopping.length} done</p>`;
+
+  if (!state.shopping.length) {
+    html += '<div class="empty"><div class="empty-icon">🛒</div><div class="empty-title">List is empty</div><p>Low stock items appear here automatically</p></div>';
+  } else {
+    if (auto.length) {
+      html += `<div class="sec-title">🤖 Auto-suggested</div>` + auto.map(shopRow).join('');
+    }
+    if (manual.length) {
+      html += `<div class="sec-title">✍️ Added manually</div>` + manual.map(shopRow).join('');
+    }
+  }
+  document.getElementById('shop-list').innerHTML = html;
+}
+
+function shopRow(item) {
+  const cat = getcat(item.cat);
+  return `<div class="shop-item">
+    <div class="shop-check ${item.checked?'done':''}" onclick="toggleShop('${item.id}')">${item.checked?'✓':''}</div>
+    <div class="shop-info">
+      <div class="shop-name ${item.checked?'done':''}">${item.name}${item.auto?' <span class="badge badge-auto">low</span>':''}</div>
+      <div class="shop-meta">${cat.emoji} ${cat.label} · ${item.addedBy||'—'}</div>
+    </div>
+    <button class="shop-del" onclick="removeShopItem('${item.id}')">✕</button>
+  </div>`;
+}
+
+function toggleShop(id) {
+  const item = state.shopping.find(s=>s.id===id);
+  if (item) { item.checked=!item.checked; renderShop(); scheduleSave(); }
+}
+
+function removeShopItem(id) {
+  state.shopping=state.shopping.filter(s=>s.id!==id);
+  renderShop(); scheduleSave();
+}
+
+function clearDoneShop() {
+  state.shopping=state.shopping.filter(s=>!s.checked);
+  renderShop(); scheduleSave();
+}
+
+function addManualShopItem() {
+  const inp = document.getElementById('shop-new');
+  const name = inp.value.trim();
+  if (!name) return;
+  state.shopping.push({id:uid(),name,cat:'other',auto:false,checked:false,addedBy:state.member});
+  inp.value='';
+  renderShop(); scheduleSave();
+}
+
+// ═══════════════════════════════════════════
+//  RECIPES
+// ═══════════════════════════════════════════
+function renderRecipes() {
+  const search  = (document.getElementById('recipe-search')?.value||'').toLowerCase();
+  const names   = new Set(state.pantry.map(i=>i.name));
+  const regions = ['All',...new Set(RECIPES.map(r=>r.region))];
+  const diffs   = ['All','Easy','Medium','Hard'];
+
+  // Region filters
+  document.getElementById('recipe-filters').innerHTML =
+    regions.map(r=>`<button class="chip ${state.recipeRegion===r?'active':''}" onclick="setRecipeFilter('region','${r}')">${r}</button>`).join('')
+    + '&nbsp;'
+    + diffs.map(d=>`<button class="chip ${state.recipeDiff===d?'active':''}" onclick="setRecipeFilter('diff','${d}')">${d}</button>`).join('');
+
+  let scored = RECIPES.map(r => {
+    const have = r.needs.filter(n=>names.has(n));
+    const miss = r.needs.filter(n=>!names.has(n));
+    return {...r, have, miss, score:Math.round(have.length/r.needs.length*100)};
+  }).sort((a,b)=>b.score-a.score);
+
+  if (search)               scored = scored.filter(r=>r.name.toLowerCase().includes(search));
+  if (state.recipeRegion!=='All') scored = scored.filter(r=>r.region===state.recipeRegion);
+  if (state.recipeDiff!=='All')   scored = scored.filter(r=>r.diff===state.recipeDiff);
+
+  const sections = [
+    ['✅ Ready to cook', scored.filter(r=>r.score===100)],
+    ['🛒 Almost there',  scored.filter(r=>r.score>=50&&r.score<100)],
+    ['📦 Need more',     scored.filter(r=>r.score<50)],
+  ];
+
+  document.getElementById('recipe-list').innerHTML = sections.map(([title,list]) =>
+    list.length ? `<div class="sec-title">${title}</div>` + list.map(recipeCard).join('') : ''
+  ).join('') || '<div class="empty"><div class="empty-icon">🍽️</div><div class="empty-title">No recipes found</div><p>Add more pantry items</p></div>';
+}
+
+function setRecipeFilter(type, val) {
+  if (type==='region') state.recipeRegion=val;
+  else state.recipeDiff=val;
+  renderRecipes();
+}
+
+function recipeCard(r) {
+  const dc = {Easy:'badge-easy',Medium:'badge-med',Hard:'badge-hard'}[r.diff]||'badge-easy';
+  const fillColor = r.score===100?'#0D9E6E':r.score>=50?'#D4A017':'#E8600A';
+  const expanded = state.expandedRecipes.has(r.id);
+
+  const haveHtml = r.have.map(i=>`<span class="badge badge-have">✅ ${i}</span>`).join(' ');
+  const missHtml = r.miss.map(i=>`<span class="badge badge-miss">🛒 ${i}</span>`).join(' ');
+
+  return `<div class="recipe-card">
+    <div class="recipe-head">
+      <div>
+        <div class="recipe-title">${r.emoji} ${r.name}</div>
+        <div class="recipe-meta">⏱ ${r.time} · 👥 ${r.servings} · 📍 ${r.region}</div>
+      </div>
+      <span class="badge ${dc}">${r.diff}</span>
+    </div>
+    <div class="recipe-match"><div class="recipe-match-fill" style="width:${r.score}%;background:${fillColor}"></div></div>
+    <div class="recipe-ings">${haveHtml}${missHtml}</div>
+    ${r.miss.length?`<button class="btn-secondary" style="font-size:12px;padding:8px;margin-bottom:8px;margin-top:0;" onclick="addMissingToShop('${r.id}')">🛒 Add ${r.miss.length} missing to shopping list</button>`:''}
+    <button class="recipe-toggle" onclick="toggleRecipe('${r.id}')">${expanded?'▲ Hide steps':'▼ Show steps'}</button>
+    ${expanded?`<div class="recipe-steps" style="margin-top:8px;">`+r.steps.map((s,i)=>`<div class="step-row"><div class="step-num">${i+1}</div><div>${s}</div></div>`).join('')+`</div>`:''}
+  </div>`;
+}
+
+function toggleRecipe(id) {
+  if (state.expandedRecipes.has(id)) state.expandedRecipes.delete(id);
+  else state.expandedRecipes.add(id);
+  renderRecipes();
+}
+
+function addMissingToShop(recipeId) {
+  const recipe = RECIPES.find(r=>r.id===recipeId);
+  if (!recipe) return;
+  const names = new Set(state.pantry.map(i=>i.name));
+  const miss  = recipe.needs.filter(n=>!names.has(n));
+  miss.forEach(name => {
+    if (!state.shopping.find(s=>s.name===name)) {
+      state.shopping.push({id:uid(),name,cat:'other',auto:false,checked:false,addedBy:state.member});
+    }
+  });
+  scheduleSave();
+  toast(`Added ${miss.length} items to shopping list`);
+}
+
+// ═══════════════════════════════════════════
+//  ADD ITEM
+// ═══════════════════════════════════════════
+function initAddForm() {
+  // Populate category select
+  const catSel = document.getElementById('add-cat');
+  catSel.innerHTML = CATS.map(c=>`<option value="${c.id}">${c.emoji} ${c.label}</option>`).join('');
+
+  // Populate units
+  const unitSel = document.getElementById('add-unit');
+  unitSel.innerHTML = UNITS.map(u=>`<option value="${u}">${u}</option>`).join('');
+
+  renderAdd();
+}
+
+function renderAdd() {
+  const used = new Set(state.pantry.map(i=>i.name));
+  const avail = STAPLES.filter(s=>!used.has(s.name));
+
+  document.getElementById('quick-chips').innerHTML = avail.slice(0,20).map(s =>
+    `<button class="chip" onclick="quickFill('${s.name}')">${s.name}</button>`
+  ).join('');
+}
+
+function quickFill(name) {
+  const s = STAPLES.find(x=>x.name===name);
+  if (!s) return;
+  document.getElementById('add-name').value    = s.name;
+  document.getElementById('add-cat').value     = s.cat;
+  document.getElementById('add-qty').value     = s.qty;
+  document.getElementById('add-unit').value    = s.unit;
+  document.getElementById('add-thresh').value  = s.thresh;
+  document.getElementById('add-name').focus();
+}
+
+function addItem() {
+  const name   = document.getElementById('add-name').value.trim();
+  const cat    = document.getElementById('add-cat').value;
+  const qty    = parseFloat(document.getElementById('add-qty').value)||1;
+  const unit   = document.getElementById('add-unit').value;
+  const thresh = parseFloat(document.getElementById('add-thresh').value)||1;
+
+  if (!name) { toast('Please enter an item name'); return; }
+
+  state.pantry.unshift({
+    id: uid(), name, cat, qty, unit, thresh,
+    added: new Date().toISOString(), addedBy: state.member
+  });
+
+  syncShop();
+  scheduleSave();
+  toast(`✅ ${name} added to pantry`);
+
+  // Reset form
+  document.getElementById('add-name').value   = '';
+  document.getElementById('add-qty').value    = '1';
+  document.getElementById('add-thresh').value = '1';
+  renderAdd();
+}
+
+// ═══════════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════════
+function uid() { return Math.random().toString(36).slice(2)+Date.now().toString(36); }
+function getcat(id) { return CATS.find(c=>c.id===id)||{label:id,emoji:'📦',color:'#F5F5F5'}; }
+function isLow(item) { return item.qty <= item.thresh; }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  initLoginForm();
+
+  // Auto-login from localStorage
+  const saved = localStorage.getItem('rasoi_login');
+  if (saved) {
+    const {hh, member} = JSON.parse(saved);
+    if (hh && HOUSEHOLDS[hh]) {
+      startSession(hh, member);
+      return;
+    }
+  }
+});
+</script>
+</body>
+</html>
